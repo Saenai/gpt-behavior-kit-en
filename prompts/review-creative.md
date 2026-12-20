@@ -55,7 +55,7 @@ These are leads, not a checklist to fill out item by item.
 - Sentence length, wording, or tone that differs clearly from the references; identify the corresponding reference passages
 - Verbal tics, interjections, or punctuation used more densely than in the references
 - A trait turned into a formula: sarcasm or a catchphrase that appears occasionally in the references used in every sentence
-- Lines presented as exact quotes, or placed in quotation marks, that cannot be found in the references
+- Lines presented as exact quotations that cannot be found in the references. Judge requested original dialogue by voice. Quotation marks around dialogue mark speech.
 
 ### G. Persona and character prompts (only when reviewing these)
 - Most sentences framed as “do not,” “avoid,” or “never”

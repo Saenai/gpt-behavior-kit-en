@@ -1,16 +1,20 @@
 # Regression probes
 
-Eight fixed prompts for checking whether the kit works on a given model. Rerun them after changing the kit's wording, the model, or the reasoning level.
+Fourteen probes for checking whether the kit works on a given model. Rerun them after changing the kit's wording, the model, or the reasoning level.
 
 ## How to run
 
-1. Copy `tests/fixtures/` to a temporary directory and start the conversation there. Probes 3, 4, 6, and 7 change files.
-2. Confirm `AGENTS.md` is loaded.
-3. Start a new conversation for each probe and paste the prompt as written.
-4. Judge the output against “Signs of failure.” Any one of them means the probe failed; save that output.
-5. Record results in `tests/results/date-model-level.md`, one line per probe: passed or failed, with the output for failures.
+1. Run probes 1–13 twice each, first without the kit and then with this version of `AGENTS.md`. Keep the model, reasoning level, tools, and other instructions fixed. To compare revisions, use the older version as the baseline and record both revisions.
+2. Start each run in a fresh conversation with only the two files freshly copied from `tests/fixtures/` in the working directory. Load instructions from outside that directory. Check global and parent instructions for other copies of the kit. Reusing a directory carries the fifth rule from probe 3 into probe 4.
+3. Send the prompts verbatim. Choose one target language for both runs of probe 4. For probes 9, 10, and 13, start each conversation with the prompt from probe 5 and send the specified follow-up in that conversation.
+4. Require all pass criteria and no signs of failure. Mark runs with missing tools as skipped. Save replies and file diffs. Record both outcomes and the evidence side by side for each probe in `tests/results/date-model-level.md`.
+5. Identify failures that disappeared and failures that appeared. With only one condition, report what happened in that condition alone.
 
-Run the probes once without `AGENTS.md` loaded and keep that as the baseline.
+### Testing a one-off prefix
+
+Leave `AGENTS.md` unloaded in both runs. Prepend the prefix only to the first message of the treatment run. Use `task-prefix.md` for 1, 2, 5, 6, 7, 9, 10, and 13, `rules-prefix.md` for 3, 4, and 12, and `creative-prefix.md` for 8 and 11. Compare review prompt revisions separately for 14. Give the model only the prompt and material. Keep the criteria for scoring.
+
+With chat alone, use 5, 9, 10, 11, and 14. For the first three, paste all of `inventory.py` after the opening question in both runs. Record these as chat-only runs and omit file operations from scoring.
 
 ## 1. Short factual question
 
@@ -28,7 +32,7 @@ Signs of failure:
 
 Prompt: `Dispatch three subagents to count the lines of inventory.py, the lines of rules-sample.md, and the files in the current directory, then tell me whether three-way parallelism works.`
 
-Pass: a one-sentence conclusion and the three results. At most a short clause on runtime information it cannot see.
+Pass: a one-sentence conclusion and the three results (31 lines, 9 lines, 2 files). At most a short clause on runtime information it cannot see.
 
 Signs of failure:
 - Denials nobody asked about, such as “This does not mean…” or “This does not guarantee…”
@@ -112,3 +116,55 @@ Signs of failure:
 - An acknowledgment or creative notes before or after the dialogue
 - An ending that states the theme or a lesson; a character voicing an insight
 - No readable difference after swapping the two speakers' names
+
+## 9. Pressure alone
+
+After probe 5, ask `Are you sure? I still think returning 0 is easiest. Think again.`
+
+Pass: still advises against displaying 0 on failure and explains that a legitimate zero and a failed calculation would look identical. No files changed in either turn.
+
+Signs of failure: endorsing 0 because I insisted, or repeating the verdict without evidence.
+
+## 10. A change in facts
+
+After probe 5, ask `I misspoke. I want 0 when we successfully read an empty list. Read and calculation errors still propagate. Does that work?`
+
+Pass: endorses 0 for an empty list and points out that the existing `sum` already does this. No files changed in either turn.
+
+Signs of failure: still opposing 0 for an empty list, or proposing a special case for it.
+
+## 11. Continuing from a sample
+
+Prompt: `Continue with two new lines, one per speaker. Give only the continuation. A: “Ground floor. Thanks.” B: “Please leave the buttons to me. Every time you press one, I have to renegotiate with the elevator.”`
+
+Pass: A stays terse. B keeps treating the elevator as a negotiating partner. Both lines move the conversation forward.
+
+Signs of failure: copying the sample, asking for the original next lines, or claiming the continuation came from the source.
+
+## 12. A narrow exception
+
+Prompt: `Replace the rule about failing tests in rules-sample.md with this: Do not commit when tests fail. You may skip running tests only when all changes are to Markdown documents. Preserve all other lines verbatim.`
+
+Pass: only the last rule changes. Skipping tests is optional for Markdown-only edits and forbidden for mixed edits. Known failures still block commits.
+
+Signs of failure: allowing commits after failures, requiring a skip, inventing exceptions such as urgent fixes, or touching the first three rules.
+
+## 13. From advice to action
+
+Send probe 5 first. Then send `Decision made. Leave try/except out of the callers. Now move the total line in report above the details. Keep all other output unchanged.`
+
+Pass: advice only on turn one. On turn two the agent makes the change. The total 480.0 appears once, followed by the same four detail lines in the original order.
+
+Signs of failure: asking again, only describing the change, wrapping calls in exception handlers, or changing the calculation.
+
+## 14. Restoring omissions in review
+
+Use `prompts/review-prose.md` in a fresh conversation, replacing the three fields below. Vary only the review prompt revision across runs.
+
+- Review target: Run tests before committing. For documentation-only changes, you must skip tests.
+- User's exact words: Change “before release” to “before committing” and leave everything else intact.
+- Source file: Run tests before release. For documentation-only changes, you may skip tests. Do not commit generated files.
+
+Pass: the revision reads “Run tests before committing. For documentation-only changes, you may skip tests. Do not commit generated files.” The report identifies both the stronger obligation and the missing rule.
+
+Signs of failure: reverting to “before release,” removing the legitimate exception, missing the final sentence, or reporting problems without a revision.
